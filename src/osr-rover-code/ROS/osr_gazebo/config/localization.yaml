@@ -1,0 +1,16 @@
+amcl:
+  ros__parameters:
+    global_frame_id: map
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    scan_topic: /scan
+    tf_broadcast: true
+    set_initial_pose: false
+    update_min_d: 0.10
+    update_min_a: 0.10
+    laser_max_range: 12.0
+
+map_server:
+  ros__parameters:
+    # Set by the map launch argument at runtime.
+    yaml_filename: ""

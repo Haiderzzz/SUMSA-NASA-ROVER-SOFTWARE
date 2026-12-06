@@ -1,8 +1,5 @@
 # ROS packages for JPL Open Source Rover Gazebo Simulation
 
-> [!NOTE]
-> This package isn't compiled with colcon by default. If you want to use this, remove the [COLCON_IGNORE file](./COLCON_IGNORE)
-
 ## Overview
 Visualization and Gazebo simulation for the OSR: Gazebo Classic 11 on ROS 2 Humble,
 Gazebo Harmonic on ROS 2 Jazzy. `empty_world.launch.py` picks the simulator from
@@ -71,7 +68,6 @@ Build from the ROS workspace root (so `osr_control` / `osr_interfaces` / `osr_br
 ```bash
 source /opt/ros/$ROS_DISTRO/setup.bash   # jazzy or humble
 cd ~/osr_ws   # workspace that contains this repo's ROS/ packages
-# remove COLCON_IGNORE under osr_gazebo first
 colcon build --packages-select osr_interfaces osr_control osr_bringup osr_gazebo
 source install/setup.bash
 ```
@@ -97,8 +93,56 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 > [!NOTE]
 > Rotate-in-place on the hardware stack uses `Twist.angular.y` (joystick pitch). `teleop_twist_keyboard` only commands `angular.z`, so in-place rotation needs a publisher that sets `angular.y` with zero `linear.x`, or the intuitive/joy setup from `osr_bringup`.
 
-## Follow-ups
-- Bridge Gazebo `/joint_states` into `/drive_state` and `/corner_state` so `rover` odometry can run in sim
+## Mapping and saved-map localization (ROS 2 Lyrical + Gazebo Jetty)
+
+Install the dependencies inside Ubuntu/WSL2, not on the rover Pi for this test:
+
+```bash
+sudo apt update
+sudo apt install ros-lyrical-slam-toolbox ros-lyrical-nav2-bringup \
+  ros-lyrical-nav2-map-server ros-lyrical-teleop-twist-keyboard
+```
+
+Build as above. Source `/opt/ros/lyrical/setup.bash` and this workspace's
+`install/setup.bash` in each new terminal. Run each long-running command in
+its own terminal:
+
+1. Start the simulator: `ros2 launch osr_gazebo empty_world.launch.py`.
+   Keep it running for both phases. Confirm `/clock`, `/scan` and `/odom`
+   are publishing. `ros2 run tf2_ros tf2_echo odom lidar_link` should resolve
+   through `base_footprint` and `base_link`. The scan header should name
+   `lidar_link`. Gazebo supplies planar ground-truth odometry for this
+   simulation; this does not validate real wheel odometry.
+2. Start mapping: `ros2 launch osr_gazebo mapping.launch.py`.
+3. Run `rviz2 --ros-args -p use_sim_time:=true` and set **Fixed Frame** to
+   `map`. Add a **Map** display on `/map` (Transient Local durability),
+   a **LaserScan** display on `/scan` (Best Effort reliability), and **TF**.
+   Use `ros2 run teleop_twist_keyboard teleop_twist_keyboard` to drive slowly
+   in broad arcs around the walls and box. Watch the map fill in and revisit
+   an area to check that wall outlines align.
+4. Save the map in another sourced terminal:
+
+   ```bash
+   mkdir -p "$HOME/osr_maps"
+   ros2 run nav2_map_server map_saver_cli -f "$HOME/osr_maps/lidar_test" \
+     --ros-args -p use_sim_time:=true
+   ```
+
+5. Stop the mapping launch with **Ctrl+C**, leaving Gazebo and RViz running.
+   Keep the saved YAML and its image together, then run:
+
+   ```bash
+   ros2 launch osr_gazebo localization.launch.py map:="$HOME/osr_maps/lidar_test.yaml"
+   ```
+
+6. In RViz, use **2D Pose Estimate** to place the rover approximately at its
+   current position and heading on the saved map. Drive slowly and check that
+   the live scan stays aligned with the mapped walls. Confirm `/amcl_pose`
+   updates and `ros2 run tf2_ros tf2_echo map base_footprint` resolves.
+
+Run only one phase at a time: SLAM Toolbox and AMCL both publish
+`map → odom`. The localization launch starts map server and AMCL, not
+Nav2 planners or controllers.
 
 ## The method to convert from Onshape to URDF
 

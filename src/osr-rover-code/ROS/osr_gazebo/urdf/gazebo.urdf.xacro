@@ -169,6 +169,17 @@
         <parameters>$(find osr_gazebo)/config/controller_velocity.yaml</parameters>
       </plugin>
       <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+      <!-- Simulator ground truth, not wheel-encoder odometry. The planar
+           model origin is base_footprint in the robot's TF tree. -->
+      <plugin filename="gz-sim-odometry-publisher-system"
+              name="gz::sim::systems::OdometryPublisher">
+        <odom_frame>odom</odom_frame>
+        <robot_base_frame>base_footprint</robot_base_frame>
+        <odom_topic>/odom</odom_topic>
+        <tf_topic>/model/rover/odom_tf</tf_topic>
+        <odom_publish_frequency>30</odom_publish_frequency>
+        <dimensions>2</dimensions>
+      </plugin>
     </gazebo>
 
     <gazebo reference="imu_link">

@@ -76,5 +76,38 @@
       </link>
     </model>
 
+    <!-- Give SLAM and AMCL distinct wall returns in addition to the box.
+         The south side is open, and all walls cross the LiDAR scan plane. -->
+    <model name="mapping_walls">
+      <static>true</static>
+      <link name="north_wall">
+        <pose>0 4 0.8 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>12 0.15 1.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>12 0.15 1.6</size></box></geometry>
+        </visual>
+      </link>
+      <link name="west_wall">
+        <pose>-6 0.5 0.8 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>0.15 7 1.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 7 1.6</size></box></geometry>
+        </visual>
+      </link>
+      <link name="east_wall">
+        <pose>6 1.5 0.8 0 0 0</pose>
+        <collision name="collision">
+          <geometry><box><size>0.15 5 1.6</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 5 1.6</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+
   </world>
 </sdf>

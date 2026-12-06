@@ -46,14 +46,19 @@ def generate_launch_description():
                   'on_exit_shutdown': 'true'}.items(),
                 condition=UnlessCondition(gui),
             ),
-            # Sim time for the controllers, and the IMU under the same topic as
-            # the Classic plugin.
-           Node(
+            # Keep Gazebo's odometry TF on its own transport topic. Only
+            # bridge it into ROS; robot_state_publisher owns the body frames.
+            Node(
                 package='ros_gz_bridge',
                 executable='parameter_bridge',
-                arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-           '/imu_plugin/out@sensor_msgs/msg/Imu[gz.msgs.IMU',
-           '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'],
+                arguments=[
+                    '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+                    '/imu_plugin/out@sensor_msgs/msg/Imu[gz.msgs.IMU',
+                    '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+                    '/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
+                    '/model/rover/odom_tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
+                ],
+                remappings=[('/model/rover/odom_tf', '/tf')],
                 output='screen',
             ),
         ]
@@ -63,7 +68,7 @@ def generate_launch_description():
 
     doc = xacro.parse(open(xacro_file))
     xacro.process_doc(doc, mappings={'sim': SIM})
-    params = {'robot_description': doc.toxml()}
+    params = {'robot_description': doc.toxml(), 'use_sim_time': SIM != 'classic'}
 
     osr_params = os.path.join(
         get_package_share_directory('osr_bringup'),
